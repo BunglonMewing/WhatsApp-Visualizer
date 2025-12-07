@@ -1,9 +1,28 @@
-document.getElementById('visualize-btn').addEventListener('click', () => {
-    const rawText = document.getElementById('chat-input').value;
-    const userName = document.getElementById('user-name').value.trim();
+document.addEventListener('DOMContentLoaded', () => {
+    // Event listener untuk tombol visualisasi
+    document.getElementById('visualize-btn').addEventListener('click', () => {
+        const rawText = document.getElementById('chat-input').value;
+        const userName = document.getElementById('user-name').value.trim();
+        visualizeChat(rawText, userName);
+    });
+
+    // Event listener untuk input file
+    document.getElementById('file-input').addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('chat-input').value = e.target.result;
+            };
+            reader.readAsText(file);
+        }
+    });
+});
+
+function visualizeChat(rawText, userName) {
     const chatOutput = document.getElementById('chat-output');
 
-    // Clear previous output
+    // Hapus output sebelumnya
     chatOutput.innerHTML = '';
 
     if (!rawText) {
@@ -17,8 +36,14 @@ document.getElementById('visualize-btn').addEventListener('click', () => {
     }
 
     const messages = parseWhatsAppText(rawText);
+
+    if (messages.length === 0) {
+        chatOutput.innerHTML = '<p style="color: red; text-align: center;">Parsing failed. No messages were found. Please check the format.</p>';
+        return;
+    }
+
     displayMessages(messages, userName);
-});
+}
 
 
 /**
@@ -27,7 +52,9 @@ document.getElementById('visualize-btn').addEventListener('click', () => {
  * @returns {Array<Object>} Sebuah array berisi objek-objek pesan.
  */
 function parseWhatsAppText(rawText) {
-  const lineRegex = /\[(\d{1,2}\/\d{1,2}\/\d{2,4},\s\d{1,2}:\d{2}:\d{2})\]\s([^:]+):\s(.*)/s;
+    // Regex yang sangat fleksibel yang berfokus pada struktur, bukan format stempel waktu yang spesifik.
+    // Ini menangkap apa pun di dalam kurung siku sebagai stempel waktu.
+    const lineRegex = /\[(.+?)\]\s([^:]+):\s(.*)/s;
 
   const messages = [];
   const lines = rawText.trim().split('\n');
